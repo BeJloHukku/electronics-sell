@@ -1,4 +1,4 @@
-package java.src.main.java.ru.mirea.orders;
+package ru.mirea.orders;
 
 final class CheckType {
     private final long checkTypeId;

@@ -1,4 +1,4 @@
-package java.src.main.java.ru.mirea.orders;
+package ru.mirea.orders;
 
 import java.util.ArrayList;
 import java.util.List;

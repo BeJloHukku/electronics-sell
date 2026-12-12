@@ -92,5 +92,6 @@ buildNumber.properties
 .gradle/
 # Exclude wrapper jar from ignore
 !gradle/wrapper/gradle-wrapper.jar
+!/src/java/gradle/wrapper/gradle-wrapper.jar
 .idea
 out/

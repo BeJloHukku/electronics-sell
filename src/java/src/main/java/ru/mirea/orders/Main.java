@@ -1,4 +1,4 @@
-package java.src.main.java.ru.mirea.orders;
+package ru.mirea.orders;
 
 import java.io.IOException;
 import java.nio.file.Path;
