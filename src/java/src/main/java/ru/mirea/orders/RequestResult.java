@@ -10,10 +10,14 @@ final class RequestResult {
     private final String message;
 
     RequestResult(Request request, List<CheckResult> history) {
+        this(request, history, request.order() == null ? null : request.order().id());
+    }
+
+    RequestResult(Request request, List<CheckResult> history, Long storedOrderId) {
         id = request.id();
         status = request.status();
         Order order = request.order();
-        orderId = order == null ? null : order.id();
+        orderId = storedOrderId;
         total = status.equals("confirmed") ? order.fixedTotal() : null;
         message = describe(request, history);
     }

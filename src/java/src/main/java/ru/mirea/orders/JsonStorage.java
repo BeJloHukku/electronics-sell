@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static java.nio.file.StandardCopyOption.ATOMIC_MOVE;
@@ -21,7 +22,7 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 import static java.nio.file.StandardOpenOption.CREATE;
 import static java.nio.file.StandardOpenOption.WRITE;
 
-final class JsonStorage {
+final class JsonStorage implements OrderStorage {
     private static final ObjectMapper JSON = new ObjectMapper()
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private final Path path;
@@ -34,7 +35,21 @@ final class JsonStorage {
         return new ModelReader(new JsonTables(readJson(path))).read();
     }
 
-    RequestResult process(long id, Instant at) throws IOException {
+    @Override
+    public Map<Long, String> list() throws IOException {
+        Map<Long, String> statuses = new LinkedHashMap<>();
+        for (Request request : load().requests()) statuses.put(request.id(), request.status());
+        return statuses;
+    }
+
+    @Override
+    public RequestResult show(long id) throws IOException {
+        ShopData data = load();
+        return new RequestResult(data.request(id), data.checks());
+    }
+
+    @Override
+    public RequestResult process(long id, Instant at) throws IOException {
         if (id <= 0) {
             throw new IllegalArgumentException("Номер заявки должен быть положительным целым числом.");
         }

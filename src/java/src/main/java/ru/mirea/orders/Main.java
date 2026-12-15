@@ -2,8 +2,8 @@ package ru.mirea.orders;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import java.time.Instant;
-import java.util.Collection;
 import java.util.Locale;
 import java.util.Map;
 
@@ -34,39 +34,35 @@ public final class Main {
         }
         if (options.help) {
             System.out.println("Проверка и подтверждение заказов бытовой электроники");
+            System.out.println("По умолчанию используется PostgreSQL. --data включает режим JSON КТ3.");
             System.out.println("electronics-orders [--data ФАЙЛ]");
             System.out.println("    [--list | --show НОМЕР | --request-id НОМЕР [--at ISO-8601]]");
             return 0;
         }
         try {
-            JsonStorage storage = new JsonStorage(options.path);
-            if (options.action == Action.PROCESS) {
-                Instant at = options.at == null ? Instant.now() : Times.parse(options.at);
-                printResult(storage.process(options.id, at));
-            } else {
-                ShopData data = storage.load();
-                if (options.action == Action.SHOW) {
-                    printResult(new RequestResult(data.request(options.id), data.checks()));
-                } else {
-                    printList(data.requests());
-                }
+            OrderStorage storage = options.path == null ? new JdbcStorage() : new JsonStorage(options.path);
+            switch (options.action) {
+                case LIST:
+                    Map<Long, String> statuses = storage.list();
+                    if (statuses.isEmpty()) System.out.println("Заявок нет.");
+                    statuses.forEach((id, status) -> System.out.println(id + ": " + status));
+                    break;
+                case SHOW:
+                    printResult(storage.show(options.id));
+                    break;
+                case PROCESS:
+                    printResult(storage.process(options.id, options.moment()));
+                    break;
             }
             return 0;
+        } catch (SQLException error) {
+            System.err.println("Ошибка PostgreSQL (SQLSTATE " + error.getSQLState() + "): " + error.getMessage());
         } catch (IOException | IllegalArgumentException error) {
             System.err.println("Ошибка: " + error.getMessage());
         } catch (ArithmeticException error) {
             System.err.println("Ошибка: значение выходит за диапазон целых чисел Java.");
         }
         return 1;
-    }
-
-    private static void printList(Collection<Request> requests) {
-        if (requests.isEmpty()) {
-            System.out.println("Заявок нет.");
-        }
-        for (Request request : requests) {
-            System.out.println(request.id() + ": " + request.status());
-        }
     }
 
     private static void printResult(RequestResult result) {
@@ -88,11 +84,15 @@ public final class Main {
     private enum Action { LIST, SHOW, PROCESS }
 
     private static final class Options {
-        private Path path = Path.of("data.json");
+        private Path path;
         private Action action;
         private long id;
         private String at;
         private boolean help;
+
+        private Instant moment() {
+            return at == null ? Instant.now() : Times.parse(at);
+        }
 
         private static Options parse(String[] args) {
             Options options = new Options();
@@ -135,6 +135,9 @@ public final class Main {
             }
             if (options.action == null) {
                 options.action = Action.LIST;
+            }
+            if (options.action != Action.LIST && options.id <= 0) {
+                throw new IllegalArgumentException("Номер заявки должен быть положительным целым числом.");
             }
             return options;
         }
